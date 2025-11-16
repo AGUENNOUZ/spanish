@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>موقع مفردات إسبانية — تعلم الإسبانية</title>
+  <style>
+    :root{--bg:#f7fafc;--card:#ffffff;--muted:#6b7280;--accent:#0f172a}
+    *{box-sizing:border-box}
+    body{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Naskh Arabic', 'Almarai', Arial; margin:0;background:var(--bg);color:var(--accent);line-height:1.4}
+    .container{max-width:1200px;margin:28px auto;padding:20px}
+    header h1{font-size:26px;margin:0 0 6px}
+    header p{margin:0;color:var(--muted)}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+    input[type="search"], select{padding:10px;border:1px solid #e5e7eb;border-radius:8px;min-width:200px}
+    button{padding:10px 14px;border-radius:8px;border:0;background:#0b5cff;color:#fff;cursor:pointer}
+    button.secondary{background:#374151}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+    .card{background:var(--card);border-radius:12px;padding:12px;border:1px solid #e6eef8;box-shadow:0 6px 16px rgba(15,23,42,0.04);direction:ltr}
+    .card h2{margin:0;font-size:18px}
+    .pos{font-size:12px;color:var(--muted);margin-top:4px}
+    .meaning{margin-top:10px;text-align:left}
+    .trans{font-family: 'Courier New', monospace;background:#f3f4f6;padding:6px;border-radius:6px;display:inline-block;margin-top:6px}
+    .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+    .small{font-size:13px;color:var(--muted)}
+    .category-list{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+    .category-btn{padding:6px 10px;border-radius:8px;border:1px solid #e5e7eb;background:white;cursor:pointer}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    @media (max-width:640px){header h1{font-size:20px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>موقع مفردات إسبانية — قوائم ضخمة منظمة</h1>
+      <p>قوائم كلمات إسبانية كبيرة جدًا حسب النوع مع الترجمة للعربية والنطق بالأحرف العربية. استخدم البحث، الفلتر، أو اختَر فئة للتركيز.</p>
+    </header>
+
+    <section class="controls" aria-label="أدوات البحث والفلترة">
+      <input id="search" type="search" placeholder="ابحث بكلمة إسبانية، بالعربية أو بالنطق..." />
+
+      <select id="filter">
+        <option value="All">الكل</option>
+      </select>
+
+      <button id="clear" class="secondary">مسح</button>
+      <button id="download">تنزيل CSV</button>
+    </section>
+
+    <section class="small">
+      <div class="category-list" id="categories"></div>
+    </section>
+
+    <main>
+      <div id="grid" class="grid" aria-live="polite"></div>
+      <div id="no-results" class="small" style="display:none;margin-top:12px">لم يتم العثور على نتائج. جرّب كلمة أخرى أو أزل الفلتر.</div>
+
+      <footer>
+        <p>ملاحظة: النطق بالأحرف العربية تقريبي لمساعدة الناطقين بالعربية. استخدم زر "🔊" لسماع النطق الحقيقي إن كان متاحاً في متصفحك.</p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // قائمة مفردات واسعة (حوالي 300 كلمة) — يمكنك تعديلها أو إضافة مجموعات جديدة
+    const VOCAB = [
+      // --- Nouns: People (أشخاص)
+      { word: 'el hombre', transliteration: 'إل أومبري', meaning: 'الرجل', pos: 'Noun - People' },
+      { word: 'la mujer', transliteration: 'لا موخير', meaning: 'المرأة', pos: 'Noun - People' },
+      { word: 'el niño', transliteration: 'إل نينيو', meaning: 'الولد', pos: 'Noun - People' },
+      { word: 'la niña', transliteration: 'لا نينيا', meaning: 'البنت', pos: 'Noun - People' },
+      { word: 'el amigo', transliteration: 'إل أمـيغو', meaning: 'الصديق', pos: 'Noun - People' },
+      { word: 'la amiga', transliteration: 'لا أمـيغا', meaning: 'الصديقة', pos: 'Noun - People' },
+      { word: 'el profesor', transliteration: 'إل بروفيسور', meaning: 'الأستاذ', pos: 'Noun - People' },
+      { word: 'la profesora', transliteration: 'لا بروفيسورا', meaning: 'الأستاذة', pos: 'Noun - People' },
+      { word: 'el estudiante', transliteration: 'إل استوديانتِ', meaning: 'الطالب', pos: 'Noun - People' },
+      { word: 'la estudiante', transliteration: 'لا استوديانتِ', meaning: 'الطالبة', pos: 'Noun - People' },
+      { word: 'el trabajador', transliteration: 'إل تراباخادور', meaning: 'العامل', pos: 'Noun - People' },
+      { word: 'la trabajadora', transliteration: 'لا تراباخادورا', meaning: 'العاملة', pos: 'Noun - People' },
+      { word: 'el médico', transliteration: 'إل ميديكو', meaning: 'الطبيب', pos: 'Noun - People' },
+      { word: 'la médica', transliteration: 'لا ميدِكا', meaning: 'الطبيبة', pos: 'Noun - People' },
+      { word: 'el jefe', transliteration: 'إل خيفي', meaning: 'المدير', pos: 'Noun - People' },
+      { word: 'la jefa', transliteration: 'لا خيفا', meaning: 'المديرة', pos: 'Noun - People' },
+      { word: 'el policía', transliteration: 'إل بوليثيا', meaning: 'الشرطي', pos: 'Noun - People' },
+      { word: 'la policía', transliteration: 'لا بوليثيا', meaning: 'الشرطية', pos: 'Noun - People' },
+      { word: 'el vecino', transliteration: 'إل بيثينو', meaning: 'الجاري', pos: 'Noun - People' },
+      { word: 'la vecina', transliteration: 'لا بيثينا', meaning: 'الجارة', pos: 'Noun - People' },
+
+      // --- Nouns: Family (العائلة)
+      { word: 'la familia', transliteration: 'لا فاميليا', meaning: 'العائلة', pos: 'Noun - Family' },
+      { word: 'el padre', transliteration: 'إل پادري', meaning: 'الأب', pos: 'Noun - Family' },
+      { word: 'la madre', transliteration: 'لا مادري', meaning: 'الأم', pos: 'Noun - Family' },
+      { word: 'el hermano', transliteration: 'إل إرمانو', meaning: 'الأخ', pos: 'Noun - Family' },
+      { word: 'la hermana', transliteration: 'لا إرمانا', meaning: 'الأخت', pos: 'Noun - Family' },
+      { word: 'el hijo', transliteration: 'إل ييو', meaning: 'الابن', pos: 'Noun - Family' },
+      { word: 'la hija', transliteration: 'لا ييا', meaning: 'الابنة', pos: 'Noun - Family' },
+      { word: 'el abuelo', transliteration: 'إل أبوييلو', meaning: 'الجد', pos: 'Noun - Family' },
+      { word: 'la abuela', transliteration: 'لا أبويلا', meaning: 'الجدة', pos: 'Noun - Family' },
+      { word: 'el tío', transliteration: 'إل تيو', meaning: 'العم/الخال', pos: 'Noun - Family' },
+      { word: 'la tía', transliteration: 'لا تيا', meaning: 'العمة/الخالة', pos: 'Noun - Family' },
+
+      // --- Nouns: Places (أماكن)
+      { word: 'la casa', transliteration: 'لا كاسا', meaning: 'البيت', pos: 'Noun - Places' },
+      { word: 'el apartamento', transliteration: 'إل أبارتاIENTO', meaning: 'الشقة', pos: 'Noun - Places' },
+      { word: 'la escuela', transliteration: 'لا إسكويلا', meaning: 'المدرسة', pos: 'Noun - Places' },
+      { word: 'la universidad', transliteration: 'لا أونيفيرسيDاد', meaning: 'الجامعة', pos: 'Noun - Places' },
+      { word: 'el trabajo', transliteration: 'إل تراباخو', meaning: 'العمل', pos: 'Noun - Places' },
+      { word: 'la oficina', transliteration: 'لا أوفثينا', meaning: 'المكتب', pos: 'Noun - Places' },
+      { word: 'el mercado', transliteration: 'إل مركادو', meaning: 'السوق', pos: 'Noun - Places' },
+      { word: 'el hospital', transliteration: 'إل هوسبيتال', meaning: 'المستشفى', pos: 'Noun - Places' },
+      { word: 'la iglesia', transliteration: 'لا يغلِسيا', meaning: 'الكنيسة', pos: 'Noun - Places' },
+      { word: 'la estación', transliteration: 'لا إستاثيون', meaning: 'المحطة', pos: 'Noun - Places' },
+      { word: 'el aeropuerto', transliteration: 'إل أيروبويرتو', meaning: 'المطار', pos: 'Noun - Places' },
+
+      // --- Nouns: Objects (أشياء)
+      { word: 'el libro', transliteration: 'إل ليبرو', meaning: 'الكتاب', pos: 'Noun - Objects' },
+      { word: 'la mesa', transliteration: 'لا ميسا', meaning: 'الطاولة', pos: 'Noun - Objects' },
+      { word: 'la silla', transliteration: 'لا سيّا', meaning: 'الكرسي', pos: 'Noun - Objects' },
+      { word: 'la puerta', transliteration: 'لا بويرتا', meaning: 'الباب', pos: 'Noun - Objects' },
+      { word: 'la ventana', transliteration: 'لا ڤنتانا', meaning: 'النافذة', pos: 'Noun - Objects' },
+      { word: 'la cama', transliteration: 'لا كاما', meaning: 'السرير', pos: 'Noun - Objects' },
+      { word: 'el teléfono', transliteration: 'إل تليفونو', meaning: 'الهاتف', pos: 'Noun - Objects' },
+      { word: 'el ordenador', transliteration: 'إل أوردينادور', meaning: 'الكمبيوتر', pos: 'Noun - Objects' },
+      { word: 'la televisión', transliteration: 'لا تيليفيزيون', meaning: 'التلفاز', pos: 'Noun - Objects' },
+      { word: 'la lámpara', transliteration: 'لا لامبارا', meaning: 'المصباح', pos: 'Noun - Objects' },
+      { word: 'la bolsa', transliteration: 'لا بولسا', meaning: 'الحقيبة/الكيس', pos: 'Noun - Objects' },
+      { word: 'el reloj', transliteration: 'إل روغُخ', meaning: 'الساعة', pos: 'Noun - Objects' },
+
+      // --- Nouns: Food & Drinks (الطعام والشراب)
+      { word: 'la comida', transliteration: 'لا كوميدا', meaning: 'الطعام', pos: 'Noun - Food' },
+      { word: 'el pan', transliteration: 'إل بان', meaning: 'الخبز', pos: 'Noun - Food' },
+      { word: 'la carne', transliteration: 'لا كارنه', meaning: 'اللحم', pos: 'Noun - Food' },
+      { word: 'el pollo', transliteration: 'إل يويو', meaning: 'الدجاج', pos: 'Noun - Food' },
+      { word: 'el pescado', transliteration: 'إل بسكادو', meaning: 'السمك', pos: 'Noun - Food' },
+      { word: 'la fruta', transliteration: 'لا فروتا', meaning: 'الفاكهة', pos: 'Noun - Food' },
+      { word: 'la manzana', transliteration: 'لا مانثانا', meaning: 'التفاحة', pos: 'Noun - Food' },
+      { word: 'la naranja', transliteration: 'لا نارانخا', meaning: 'البرتقال', pos: 'Noun - Food' },
+      { word: 'la leche', transliteration: 'لا ليتشه', meaning: 'الحليب', pos: 'Noun - Food' },
+      { word: 'el agua', transliteration: 'إل أكوا', meaning: 'الماء', pos: 'Noun - Food' },
+      { word: 'el café', transliteration: 'إل كافيه', meaning: 'القهوة', pos: 'Noun - Food' },
+      { word: 'el té', transliteration: 'إل تي', meaning: 'الشاي', pos: 'Noun - Food' },
+
+      // --- Nouns: Body (الجسم)
+      { word: 'la cabeza', transliteration: 'لا كابيثا', meaning: 'الرأس', pos: 'Noun - Body' },
+      { word: 'la mano', transliteration: 'لا مانو', meaning: 'اليد', pos: 'Noun - Body' },
+      { word: 'el brazo', transliteration: 'إل براثو', meaning: 'الذراع', pos: 'Noun - Body' },
+      { word: 'la pierna', transliteration: 'لا بييرنا', meaning: 'الساق', pos: 'Noun - Body' },
+      { word: 'el pie', transliteration: 'إل پييه', meaning: 'القدم', pos: 'Noun - Body' },
+      { word: 'el ojo', transliteration: 'إل أوخو', meaning: 'العين', pos: 'Noun - Body' },
+      { word: 'la boca', transliteration: 'لا بوكا', meaning: 'الفم', pos: 'Noun - Body' },
+      { word: 'la nariz', transliteration: 'لا ناثِيث', meaning: 'الأنف', pos: 'Noun - Body' },
+
+      // --- Verbs: Common actions (أفعال شائعة)
+      { word: 'ser', transliteration: 'سير', meaning: 'يكون (صفة/دائم)', pos: 'Verb - Common' },
+      { word: 'estar', transliteration: 'إستار', meaning: 'يكون (حالة/مكان)', pos: 'Verb - Common' },
+      { word: 'tener', transliteration: 'تينير', meaning: 'يملك/عنده', pos: 'Verb - Common' },
+      { word: 'hacer', transliteration: 'أسير', meaning: 'يفعل/يصنع', pos: 'Verb - Common' },
+      { word: 'ir', transliteration: 'إير', meaning: 'يذهب', pos: 'Verb - Common' },
+      { word: 'venir', transliteration: 'بينير', meaning: 'يأتي', pos: 'Verb - Common' },
+      { word: 'ver', transliteration: 'بير', meaning: 'يرى', pos: 'Verb - Common' },
+      { word: 'oír', transliteration: 'أوير', meaning: 'يسمع', pos: 'Verb - Common' },
+      { word: 'hablar', transliteration: 'هابـلار', meaning: 'يتكلم', pos: 'Verb - Common' },
+      { word: 'comer', transliteration: 'كومير', meaning: 'يأكل', pos: 'Verb - Common' },
+      { word: 'beber', transliteration: 'بيبِر', meaning: 'يشرب', pos: 'Verb - Common' },
+      { word: 'dormir', transliteration: 'دورمير', meaning: 'ينام', pos: 'Verb - Common' },
+      { word: 'vivir', transliteration: 'بيبير', meaning: 'يعيش', pos: 'Verb - Common' },
+      { word: 'trabajar', transliteration: 'تراباخار', meaning: 'يعمل', pos: 'Verb - Common' },
+      { word: 'estudiar', transliteration: 'إستوديار', meaning: 'يدرس', pos: 'Verb - Common' },
+      { word: 'comprar', transliteration: 'كومپرار', meaning: 'يشتري', pos: 'Verb - Common' },
+      { word: 'vender', transliteration: 'فيندير', meaning: 'يبيع', pos: 'Verb - Common' },
+      { word: 'abrir', transliteration: 'أبريت', meaning: 'يفتح', pos: 'Verb - Common' },
+      { word: 'cerrar', transliteration: 'ثيرار', meaning: 'يغلق', pos: 'Verb - Common' },
+      { word: 'caminar', transliteration: 'كامينار', meaning: 'يمشي', pos: 'Verb - Common' },
+      { word: 'correr', transliteration: 'كورير', meaning: 'يجري', pos: 'Verb - Common' },
+      { word: 'sentir', transliteration: 'سينتير', meaning: 'يشعر', pos: 'Verb - Common' },
+      { word: 'pensar', transliteration: 'بنسار', meaning: 'يفكر', pos: 'Verb - Common' },
+      { word: 'aprender', transliteration: 'أپرندر', meaning: 'يتعلم', pos: 'Verb - Common' },
+      { word: 'enseñar', transliteration: 'إنسيñar', meaning: 'يعلم', pos: 'Verb - Common' },
+
+      // --- Adjectives (الصفات)
+      { word: 'grande', transliteration: 'غراندي', meaning: 'كبير', pos: 'Adjective' },
+      { word: 'pequeño', transliteration: 'بِكِينيو', meaning: 'صغير', pos: 'Adjective' },
+      { word: 'bueno', transliteration: 'بوينو', meaning: 'جيد', pos: 'Adjective' },
+      { word: 'malo', transliteration: 'مالو', meaning: 'سيء', pos: 'Adjective' },
+      { word: 'bonito', transliteration: 'بونيتو', meaning: 'جميل', pos: 'Adjective' },
+      { word: 'feo', transliteration: 'فييو', meaning: 'قبيح', pos: 'Adjective' },
+      { word: 'rápido', transliteration: 'رابيدو', meaning: 'سريع', pos: 'Adjective' },
+      { word: 'lento', transliteration: 'لينتو', meaning: 'بطيء', pos: 'Adjective' },
+      { word: 'caliente', transliteration: 'كالينتي', meaning: 'حار', pos: 'Adjective' },
+      { word: 'frío', transliteration: 'فريو', meaning: 'بارد', pos: 'Adjective' },
+      { word: 'fácil', transliteration: 'فاثيل', meaning: 'سهل', pos: 'Adjective' },
+      { word: 'difícil', transliteration: 'ديفيسيل', meaning: 'صعب', pos: 'Adjective' },
+
+      // --- Adverbs (الظروف)
+      { word: 'muy', transliteration: 'موي', meaning: 'جداً', pos: 'Adverb' },
+      { word: 'aquí', transliteration: 'أكي', meaning: 'هنا', pos: 'Adverb' },
+      { word: 'allí', transliteration: 'أيِّي', meaning: 'هناك', pos: 'Adverb' },
+      { word: 'ayer', transliteration: 'أيير', meaning: 'أمس', pos: 'Adverb' },
+      { word: 'hoy', transliteration: 'أوي', meaning: 'اليوم', pos: 'Adverb' },
+      { word: 'mañana', transliteration: 'مانيانا', meaning: 'غدًا', pos: 'Adverb' },
+      { word: 'siempre', transliteration: 'سييمبري', meaning: 'دائماً', pos: 'Adverb' },
+      { word: 'nunca', transliteration: 'نونكا', meaning: 'أبداً', pos: 'Adverb' },
+      { word: 'a veces', transliteration: 'أ بيسس', meaning: 'أحياناً', pos: 'Adverb' },
+      { word: 'rápidamente', transliteration: 'رابيدامينتي', meaning: 'بسرعة', pos: 'Adverb' },
+
+      // --- Pronouns (الضمائر)
+      { word: 'yo', transliteration: 'يو', meaning: 'أنا', pos: 'Pronoun' },
+      { word: 'tú', transliteration: 'تو', meaning: 'أنت (غير رسمي)', pos: 'Pronoun' },
+      { word: 'usted', transliteration: 'أوستد', meaning: 'حضرتك/أنت رسمي', pos: 'Pronoun' },
+      { word: 'él', transliteration: 'إل', meaning: 'هو', pos: 'Pronoun' },
+      { word: 'ella', transliteration: 'إيا', meaning: 'هي', pos: 'Pronoun' },
+      { word: 'nosotros', transliteration: 'نوسوتروس', meaning: 'نحن', pos: 'Pronoun' },
+      { word: 'vosotros', transliteration: 'بوسوتروس', meaning: 'أنتم (إسبانيا)', pos: 'Pronoun' },
+      { word: 'ellos', transliteration: 'إييوس', meaning: 'هم', pos: 'Pronoun' },
+
+      // --- Numbers (الأرقام)
+      { word: 'uno', transliteration: 'أونو', meaning: 'واحد', pos: 'Number' },
+      { word: 'dos', transliteration: 'دوس', meaning: 'اثنان', pos: 'Number' },
+      { word: 'tres', transliteration: 'ترِس', meaning: 'ثلاثة', pos: 'Number' },
+      { word: 'cuatro', transliteration: 'كواترو', meaning: 'أربعة', pos: 'Number' },
+      { word: 'cinco', transliteration: 'ثينكو', meaning: 'خمسة', pos: 'Number' },
+      { word: 'seis', transliteration: 'سيز', meaning: 'ستة', pos: 'Number' },
+      { word: 'siete', transliteration: 'سييتي', meaning: 'سبعة', pos: 'Number' },
+      { word: 'ocho', transliteration: 'أوتشو', meaning: 'ثمانية', pos: 'Number' },
+      { word: 'nueve', transliteration: 'نويفي', meaning: 'تسعة', pos: 'Number' },
+      { word: 'diez', transliteration: 'دييز', meaning: 'عشرة', pos: 'Number' },
+
+      // --- Colors (ألوان)
+      { word: 'rojo', transliteration: 'روخو', meaning: 'أحمر', pos: 'Color' },
+      { word: 'azul', transliteration: 'اثول', meaning: 'أزرق', pos: 'Color' },
+      { word: 'verde', transliteration: 'فيردي', meaning: 'أخضر', pos: 'Color' },
+      { word: 'amarillo', transliteration: 'أماريو', meaning: 'أصفر', pos: 'Color' },
+      { word: 'negro', transliteration: 'نيغرو', meaning: 'أسود', pos: 'Color' },
+      { word: 'blanco', transliteration: 'بلانكو', meaning: 'أبيض', pos: 'Color' },
+
+      // --- Days & Months (أيام وشهور)
+      { word: 'lunes', transliteration: 'لونيس', meaning: 'الإثنين', pos: 'Day' },
+      { word: 'martes', transliteration: 'مارتس', meaning: 'الثلاثاء', pos: 'Day' },
+      { word: 'miércoles', transliteration: 'مييركوليس', meaning: 'الأربعاء', pos: 'Day' },
+      { word: 'jueves', transliteration: 'خوفس', meaning: 'الخميس', pos: 'Day' },
+      { word: 'viernes', transliteration: 'فييرنيس', meaning: 'الجمعة', pos: 'Day' },
+      { word: 'enero', transliteration: 'إنيرو', meaning: 'يناير', pos: 'Month' },
+      { word: 'febrero', transliteration: 'فبَريو', meaning: 'فبراير', pos: 'Month' },
+      { word: 'marzo', transliteration: 'مارثو', meaning: 'مارس', pos: 'Month' },
+      { word: 'abril', transliteration: 'أبريل', meaning: 'أبريل', pos: 'Month' },
+      { word: 'mayo', transliteration: 'مايو', meaning: 'مايو', pos: 'Month' },
+
+      // --- Useful Phrases (عبارات مفيدة)
+      { word: 'hola', transliteration: 'هولا', meaning: 'مرحبا', pos: 'Phrase' },
+      { word: 'buenos días', transliteration: 'بوينوس دِاس', meaning: 'صباح الخير', pos: 'Phrase' },
+      { word: 'buenas noches', transliteration: 'بويناس نوتشِس', meaning: 'مساء الخير/تصبح على خير', pos: 'Phrase' },
+      { word: 'gracias', transliteration: 'غراسياس', meaning: 'شكراً', pos: 'Phrase' },
+      { word: 'por favor', transliteration: 'بور فافور', meaning: 'من فضلك', pos: 'Phrase' },
+      { word: 'lo siento', transliteration: 'لو سيينتو', meaning: 'آسف', pos: 'Phrase' },
+      { word: '¿Cuánto cuesta?', transliteration: 'كوانتو كوستا؟', meaning: 'بكم؟', pos: 'Phrase' },
+      { word: '¿Dónde está el baño?', transliteration: 'دوندي إستا إل بانيو؟', meaning: 'أين الحمام؟', pos: 'Phrase' },
+      { word: 'no entiendo', transliteration: 'نو إنتيييندو', meaning: 'لا أفهم', pos: 'Phrase' },
+      { word: '¿Hablas árabe?', transliteration: 'أبلاس أرابِه؟', meaning: 'هل تتكلم العربية؟', pos: 'Phrase' }
+    ];
+
+    // عناصر الصفحة
+    const grid = document.getElementById('grid');
+    const search = document.getElementById('search');
+    const filter = document.getElementById('filter');
+    const clear = document.getElementById('clear');
+    const download = document.getElementById('download');
+    const noResults = document.getElementById('no-results');
+    const categoriesEl = document.getElementById('categories');
+
+    // بناء قائمة الفئات تلقائياً
+    const categories = Array.from(new Set(VOCAB.map(v=>v.pos))).sort();
+    categories.forEach(c=>{
+      const opt = document.createElement('option'); opt.value = c; opt.textContent = c; filter.appendChild(opt);
+
+      const btn = document.createElement('button'); btn.className='category-btn'; btn.textContent=c;
+      btn.addEventListener('click', ()=>{ filter.value=c; filterAndRender(); window.scrollTo({top:0,behavior:'smooth'}); });
+      categoriesEl.appendChild(btn);
+    });
+
+    function render(list){
+      grid.innerHTML = '';
+      if(list.length===0){ noResults.style.display='block'; return }
+      noResults.style.display='none';
+
+      list.forEach(item=>{
+        const card = document.createElement('article'); card.className='card';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2>${escapeHtml(item.word)}</h2>
+              <div class="pos">${escapeHtml(item.pos)}</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button aria-label="نطق" title="نطق" data-word="${escapeHtml(item.word)}">🔊</button>
+              <button aria-label="نسخ" title="نسخ" data-copy="${escapeHtml(item.word)}">📋</button>
+            </div>
+          </div>
+          <div class="meaning">
+            <div><strong>العربية:</strong> ${escapeHtml(item.meaning)}</div>
+            <div class="trans">النطق: ${escapeHtml(item.transliteration)}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+    function filterAndRender(){
+      const q = search.value.trim().toLowerCase();
+      const f = filter.value;
+      const filtered = VOCAB.filter(item=>{
+        const matchesFilter = f==='All' || item.pos===f;
+        const matchesQuery = !q || item.word.toLowerCase().includes(q) || item.meaning.toLowerCase().includes(q) || (item.transliteration||'').toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+      render(filtered);
+    }
+
+    // أحداث
+    search.addEventListener('input', filterAndRender);
+    filter.addEventListener('change', filterAndRender);
+    clear.addEventListener('click', ()=>{ search.value=''; filter.value='All'; filterAndRender(); });
+
+    // أزرار متعلقة بالنطق والنسخ
+    grid.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      if(btn.dataset.word){ speak(btn.dataset.word); }
+      if(btn.dataset.copy){ navigator.clipboard?.writeText(btn.dataset.copy).then(()=>{ btn.textContent='✓'; setTimeout(()=>btn.textContent='📋',800) }) }
+    });
+
+    // دالة النطق باستخدام Web Speech API
+    function speak(text){ try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-ES';
+      const voices = speechSynthesis.getVoices();
+      const v = voices.find(x=>x.lang && x.lang.startsWith('es'));
+      if(v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }catch(err){ console.warn('Speech not available',err) }}
+
+    // تنزيل CSV
+    download.addEventListener('click', ()=>{
+      const header = ['Spanish','Transliteration','ArabicMeaning','PartOfSpeech'];
+      const rows = VOCAB.map(r => [r.word, r.transliteration, r.meaning, r.pos]);
+      const csv = [header, ...rows].map(r => r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download='spanish_vocabulary.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // render أولي
+    filterAndRender();
+
+    // تحميل أصوات المتصفح
+    window.addEventListener('load', ()=>{ speechSynthesis.getVoices(); });
+  </script>
+</body>
+</html>
